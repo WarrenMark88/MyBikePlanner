@@ -5,10 +5,12 @@ app = FastAPI()
 
 @app.get("/hello")
 def hello(name: str):
+    """Return a greeting for the given name."""
     return {"message": f"Hello {name}"}
 
 @app.get("/stations/nearby")
 def stations_nearby(lat: float, lon: float, limit: int = 5):
+    """Return the closest stations that have bikes available."""
     return get_nearby_stations(lat, lon, limit)
 
 def count_close(stations, item):
@@ -22,7 +24,9 @@ def count_close(stations, item):
 
 @app.get("/trips/recommend")
 def trips_recommend(start_lat: float, start_lon: float, end_lat: float, end_lon: float):
+    """Recommend walk, bike or transit for a trip, with the numbers used to decide."""
     distance = distance_km(start_lat, start_lon, end_lat, end_lon)
+    # Bikes are needed at the start, free docks at the end
     start_stations = get_nearby_stations(start_lat, start_lon)
     end_stations = get_nearby_stations(end_lat, end_lon, need="docks")
     weather = get_weather(start_lat, start_lon)
@@ -33,6 +37,7 @@ def trips_recommend(start_lat: float, start_lon: float, end_lat: float, end_lon:
     temperature = weather["temperature_2m"]
 
     result = recommend(distance, bikes, docks, rain, temperature)
+    # Add the trip details to the answer and reason
     result["distance_km"] = round(distance, 2)
     result["bikes_near_start"] = bikes
     result["docks_near_end"] = docks

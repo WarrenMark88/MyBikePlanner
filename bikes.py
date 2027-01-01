@@ -12,6 +12,7 @@ def get_json(url):
 def distance_km(lat1, lon1, lat2, lon2):
     """Return the straight-line distance between two points in km."""
     lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
+    # Haversine formula. 6371 is the Earth's radius in km
     a = (math.sin((lat2 - lat1) / 2) ** 2
          + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2)
     return 6371 * 2 * math.asin(math.sqrt(a))
@@ -21,6 +22,7 @@ def get_distance(station):
     return station["distance_km"]
 
 def get_nearby_stations(lat, lon, limit=5, need="bikes"):
+    """Return the closest stations that have bikes or docks available."""
     # Live bike counts. This feed only has station IDs, no names
     status_url="https://toronto.publicbikesystem.net/customer/gbfs/v3.0/station_status"
     status_data=get_json(status_url)
@@ -43,6 +45,7 @@ def get_nearby_stations(lat, lon, limit=5, need="bikes"):
         bikes = stationID_to_availability[station["station_id"]]
         docks = stationID_to_docks[station["station_id"]]
         counts = {"bikes": bikes, "docks": docks}
+        # Skip stations with none of what we need
         if counts[need] > 0:
             distance = distance_km(lat, lon, station["lat"], station["lon"])
             nearby.append({
@@ -51,6 +54,7 @@ def get_nearby_stations(lat, lon, limit=5, need="bikes"):
                 "docks": docks,
                 "distance_km": round(distance, 3),
             })
+    # Closest stations first
     nearby.sort(key=get_distance)
     return nearby[:limit]
 
