@@ -1,5 +1,7 @@
 import requests
 import math
+from database import save_stations
+import time
 
 def get_json(url):
     """Requesting a URL and return its JSON."""
@@ -21,12 +23,27 @@ def get_distance(station):
     """Return a station's distance, used for sorting."""
     return station["distance_km"]
 
+# Remembers the last download and when it happened
+cache = {"stations": None, "time": 0}
+
+def get_live_stations():
+    """Return live bike counts, reusing them if they're under a minute old."""
+    age = time.time() - cache["time"]
+    if age < 60:
+        print("Using saved data")
+        return cache["stations"]
+
+    print("Fetching new data")
+    status_url = "https://toronto.publicbikesystem.net/customer/gbfs/v3.0/station_status"
+    stations = get_json(status_url)["data"]["stations"]
+    save_stations(stations)
+    cache["stations"] = stations
+    cache["time"] = time.time()
+    return stations
+
 def get_nearby_stations(lat, lon, limit=5, need="bikes"):
     """Return the closest stations that have bikes or docks available."""
-    # Live bike counts. This feed only has station IDs, no names
-    status_url="https://toronto.publicbikesystem.net/customer/gbfs/v3.0/station_status"
-    status_data=get_json(status_url)
-    stations=status_data["data"]["stations"]
+    stations = get_live_stations()
 
     # Store counts by station ID
     stationID_to_availability = {}

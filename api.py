@@ -1,14 +1,27 @@
-from fastapi import FastAPI
+import os
+from dotenv import load_dotenv
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.security import APIKeyHeader
 from bikes import get_nearby_stations, get_weather, distance_km
 from rules import recommend
+
 app = FastAPI()
+
+load_dotenv()# Loads into os environment
+API_KEY = os.environ["API_KEY"] #Grabs key from os environment
+key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+def check_key(key: str = Depends(key_header)):
+    """Stop the request if the key is missing or wrong."""
+    if key != API_KEY:
+        raise HTTPException(status_code=401, detail="Missing or wrong API key")
 
 @app.get("/hello")
 def hello(name: str):
     """Return a greeting for the given name."""
     return {"message": f"Hello {name}"}
 
-@app.get("/stations/nearby")
+@app.get("/stations/nearby", dependencies=[Depends(check_key)])
 def stations_nearby(lat: float, lon: float, limit: int = 5):
     """Return the closest stations that have bikes available."""
     return get_nearby_stations(lat, lon, limit)
@@ -22,7 +35,7 @@ def count_close(stations, item):
     return total
 
 
-@app.get("/trips/recommend")
+@app.get("/trips/recommend", dependencies=[Depends(check_key)])
 def trips_recommend(start_lat: float, start_lon: float, end_lat: float, end_lon: float):
     """Recommend walk, bike or transit for a trip, with the numbers used to decide."""
     distance = distance_km(start_lat, start_lon, end_lat, end_lon)
