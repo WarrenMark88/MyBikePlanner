@@ -24,7 +24,7 @@ def get_distance(station):
     return station["distance_km"]
 
 # Remembers the last download and when it happened
-cache = {"stations": None, "time": 0}
+cache = {"stations": None, "info": None, "time": 0}
 
 def get_live_stations():
     """Return live bike counts, reusing them if they're under a minute old."""
@@ -35,9 +35,19 @@ def get_live_stations():
 
     print("Fetching new data")
     status_url = "https://toronto.publicbikesystem.net/customer/gbfs/v3.0/station_status"
-    stations = get_json(status_url)["data"]["stations"]
+    info_url = "https://toronto.publicbikesystem.net/customer/gbfs/v3.0/station_information"
+    try:
+        stations = get_json(status_url)["data"]["stations"]
+        info = get_json(info_url)["data"]["stations"]
+    except requests.RequestException:
+        if cache["stations"] is None:
+            raise
+        print("Bike service is down, using old data")
+        return cache["stations"]
+
     save_stations(stations)
     cache["stations"] = stations
+    cache["info"] = info
     cache["time"] = time.time()
     return stations
 
@@ -52,10 +62,7 @@ def get_nearby_stations(lat, lon, limit=5, need="bikes"):
         stationID_to_availability[station["station_id"]] = station["num_vehicles_available"]
         stationID_to_docks[station["station_id"]] = station["num_docks_available"]
    
-    # Joining station names and availability on station_id
-    info_url = "https://toronto.publicbikesystem.net/customer/gbfs/v3.0/station_information"
-    info_data = get_json(info_url)
-    info_stations = info_data["data"]["stations"]
+    info_stations = cache["info"]
     
     nearby = []
     for station in info_stations:
