@@ -6,8 +6,10 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import APIKeyHeader
 from bikes import get_nearby_stations, get_weather, distance_km, cache
 from rules import recommend
+from database import create_table
 
 app = FastAPI()
+create_table()
 
 load_dotenv()# Loads into os environment
 API_KEY = os.environ["API_KEY"] #Grabs key from os environment
